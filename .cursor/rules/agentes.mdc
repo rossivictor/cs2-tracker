@@ -39,6 +39,6 @@ processo.
 - Trocar `botprofile.vpk` ou a DLL do plugin com o servidor vivo.
 - `docker logs` com partida em curso.
 - Rodar `wizard_tui.py`, `start_match.py` ou `watcher.py` de verdade (só o papel servidor, em janela, roda partida só de bots).
-- Fechar diff no caminho de jogo (lista no `AGENTS.md`, protocolo 1) sem partida real: é um degrau, um candidato por vez.
+- Fechar diff no caminho de jogo (lista no `AGENTS.md`, protocolo 1) sem partida real: é um degrau, um candidato por vez (até 3 degraus de evidências disjuntas num lote).
 - Propor aposentar ou mexer no `wizard_tui.py` antes da D13 (MD3 completa pelo browser + OK do Victor).
 - Pôr SteamID64 real, IP ou segredo em `docs/`, `tests/` ou commit (o repositório é público).

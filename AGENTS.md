@@ -11,7 +11,8 @@ Aqui fica só o que vale para todo mundo, inclusive para a sessão que conversa 
 - Visão: partidas avulsas agora; modo carreira no horizonte longo. (plano 2026-09-26; critic, lacuna 1)
 - KB e board no Obsidian, sem Notion: KB versionada em `docs/`, board em `docs/board-cs2/`, fora do git. (Q21=A; critic, lacuna 2)
 - Repo público: nenhum SteamID64 real, IP ou segredo em `docs/`, `tests/` ou commit. (princípio; critic, risco 8)
-- Trilho único: no máximo uma mudança não validada em partida no caminho de jogo; ele joga sobre um candidato por vez. (Q6=A)
+- Trilho único: um candidato não validado por vez no caminho de jogo, com até 3 degraus de evidências disjuntas no mesmo candidato, e ele joga sobre esse candidato. (Q6=A; lote: Victor, 03/12)
+- Fundação primeiro: a ordem do trilho é S2 → S3 → S5 → S6, com a S4 na pista paralela. Não proponha meta-trabalho (ferramenta, regra, doc de processo) que não destrave essa fila. (Victor, 03/12; [sprints.md](docs/agents/sprints.md))
 - `botprofile.vpk` na variante Medium; trocar só em janela, com o servidor parado. Desde 08/11 o BotAimImprover fica mascarado, e os outros plugins de bot seguem ligados. (Victor, 06/11, B1.16; substitui o Low de 28/09, que substituiu o Medium de 27/09 e a Q9=A "High fixo"; BotAimImprover: Victor, 08/11, B1.17)
 - `docs/prototypes/home.html` nunca se apaga: é a única especificação visual da F3.5.2 e da F3.5.3. (S1.1; ADR-0006 Q14)
 - Tudo em pt-BR: docs, comentários, commits e nomes de teste. (princípio)
@@ -116,7 +117,8 @@ Cada papel guarda o próprio procedimento e o formato do relatório; aqui fica s
 - **dev** ([papel](.claude/agents/dev.md)): implementa o card no próprio worktree e devolve um relatório fixo; não toca no board. (H1.6)
 - **qa** ([papel](.claude/agents/qa.md)): julga os critérios do card em duas fases, antes do merge e depois da partida. (H1.6)
 - **servidor** ([papel](.claude/agents/servidor.md)): o único que opera o jogo, do checkout principal, em janela, por runbook ou pelo `jogavel.py`. (H1.6)
-- Fluxo: tech-manager pega o card na fila → dev → tech-manager revisa e abre a PR → PM abre o QA (fase 1) → merge (degrau ganha `candidato-N`) → servidor traz ao checkout principal (infra só em janela) → partida do Victor → coleta do servidor → QA (fase 2) → `jogavel-*` e card fechado. (H1.6; ADR-0004)
+- Card offline (fora do caminho de jogo): uma sessão só implementa, testa e abre a PR, sem tech-manager, dev e QA separados. (Victor, 03/12; regra 6 do sprints.md)
+- Fluxo do caminho de jogo: tech-manager pega o card na fila → dev → tech-manager revisa e abre a PR → PM abre o QA (fase 1) → merge (degrau ganha `candidato-N`) → servidor traz ao checkout principal (infra só em janela) → partida do Victor → coleta do servidor → QA (fase 2) → `jogavel-*` e card fechado. (H1.6; ADR-0004)
 - Ao abrir tech-manager, dev ou qa, passe `isolation: "worktree"`: sem ela, um tech-manager já trocou a branch do checkout principal. (memória do Victor)
 
 ## Gates e tags
@@ -124,7 +126,7 @@ Cada papel guarda o próprio procedimento e o formato do relatório; aqui fica s
 - G0 preflight · G1 pytest hermético em clone limpo · G2 ruff no CI · G3 CI · G4 smoke da TUI e integração TUI → `run_match` · G5 plugin de SHA exato, sha256 e download com OK. G1 a G4 chegam com a T1. (plano, gates; sprints.md)
 - **G6**, o servidor na janela: linhas de load da MatchZy e da captura, assinaturas esperadas, zero segfault, sha256 dentro do container igual ao checkout, `pre.sh` sem CR, config-hash gravado e fechamento limpo. O detalhe é do runbook do passo (b1.3, passos 9 e 11). (plano, gates)
 - **G7**, a partida real do Victor: o QA julga pelo `evidencia_partida.py` sobre a coleta, nunca pelo que a TUI anuncia. Sem evidência não é reprovação: o candidato espera a próxima partida. (plano, gates; protocolo 6; ADR-0004)
-- `candidato-N`: merge de um degrau que aguarda partida, um por vez. `jogavel-AAAA-MM-DD`: commit que passou por partida real (G7 OK), registrado em [versoes-conhecidas](docs/runbooks/versoes-conhecidas.md). Quem marca é o tech-manager, e tag publicada não muda. (protocolo 3; Q6=A; B0.3)
+- `candidato-N`: merge de um degrau, ou de um lote de até 3, que aguarda partida, um por vez. `jogavel-AAAA-MM-DD`: commit que passou por partida real (G7 OK), registrado em [versoes-conhecidas](docs/runbooks/versoes-conhecidas.md). Quem marca é o tech-manager, e tag publicada não muda. (protocolo 3; Q6=A; B0.3)
 
 ## Lições da B0 que viraram regra
 
