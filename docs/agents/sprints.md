@@ -55,7 +55,9 @@ fontes:
   - "backup:../2026-11-08/partida-b116/ (coleta da MD3 112 e cópia do board com o Histórico do card 29,991)"
   - "backup:../2026-11-08/b1.17/ (janela de 08/11 19:04 do B1.17; registro em logs/janelas/2026-11-08.md, só no checkout principal)"
   - "backup:../2026-11-09/partida-b117/ (coleta da partida 113 e da MD3 114; Histórico do card 29,992 no board)"
-atualizado: 2026-11-09
+  - "commit 03c2a59 (merge do PR #145, B1.19; candidato-30, base da Posição de 03/12)"
+  - "commit 29087da (a Posição de 09/11, com as decisões de 15/10 a 09/11, fica no histórico do git deste arquivo)"
+atualizado: 2026-12-03
 ---
 
 # Ordem das sprints
@@ -68,7 +70,7 @@ Todo agente, inclusive o PM, lê este arquivo antes de propor ou despachar o pr�
 
 - A sigla é o campo `Sprint:` do card (B0, B1, H1, T1, K1...). O ID do card leva a sigla na frente: `B0.7` é o card 7 da B0.
 - O número do arquivo no board (campo `Ordem:`) agrupa a sprint por dezena: `12 - ...` é da B0, `26 - ...` da B1. O `,5` marca card acrescentado depois do plano (`14,5` = B0.5b).
-- Faixas semeadas em 28/09: **10–19 B0 · 20–29 B1 · 40–48 H1 · 60–67 T1 · 70–78 K1**; a P1 ficou com 80–92, e a V1 foi semeada em 04/11 na **30–39**, e a S1 em 05/11 na **100–110**. As outras sprints ganham faixa quando forem semeadas.
+- Faixas semeadas em 28/09: **10–19 B0 · 20–29 B1 · 40–48 H1 · 60–67 T1 · 70–78 K1**; a P1 ficou com 80–92, e a V1 foi semeada em 04/11 na **30–39**, a S1 em 05/11 na **100–110** e a S2 em 03/12 na **120–129**. As outras sprints ganham faixa quando forem semeadas.
 
 ## A regra
 
@@ -77,6 +79,14 @@ Todo agente, inclusive o PM, lê este arquivo antes de propor ou despachar o pr�
 3. **O trilho do jogo tem prioridade.** Havendo card da sprint aberta do trilho pronto para começar, ele vai antes do card da pista paralela.
 4. **Pular a ordem só com exceção do Victor, registrada abaixo.** Card com dependência satisfeita não basta: a sprint dele também precisa ser a da vez.
 5. **Sobras** de uma sprint fechada (cards `,5` abertos depois do fechamento) ficam na faixa dela e entram na fila atrás da sprint aberta do trilho.
+
+### Processo enxuto (Victor, 03/12)
+
+O objetivo é chegar à fundação (S2, S3, S5 e S6) com menos cerimônia, sem mexer no princípio do jogo sempre jogável.
+
+6. **Card offline numa sessão só.** Card que não toca no caminho de jogo (docs, testes, ferramentas) é implementado, testado e levado à PR por uma sessão só, sem TM, dev e QA separados. O merge continua com merge commit e depois do CI verde.
+7. **Lote no caminho de jogo.** Até 3 degraus com evidências disjuntas viram um candidato só e são validados por uma partida, sem pedir exceção a cada vez. Reprovação reverte o lote inteiro. Degrau de infra continua precisando de janela.
+8. **Posição curta.** A seção "Posição" tem no máximo 10 linhas e diz só o estado e a fila. Decisão do Victor vai para o Histórico do card, e não para cá.
 
 ## Ordem de execução
 
@@ -89,13 +99,13 @@ Todo agente, inclusive o PM, lê este arquivo antes de propor ou despachar o pr�
 | 5 | **K1** | paralela | Base de conhecimento | 70–78 |
 | 6 | **V1** | paralela | Pauta e partidas órfãs | 30–39 |
 | 7 | **P1** | trilho | Bugs de jogabilidade (depois da B1 e da T1) | 80–92 |
-| 8 | **S1** | trilho | Poda verificada (depois da K1) | 100–110 |
-| 9 | **S2** | trilho | Schema versionado | a semear |
+| 8 | **S1** | trilho | Poda verificada (fechada em 03/12 por decisão do Victor, sem a poda toda) | 100–110 |
+| 9 | **S2** | trilho | Schema versionado | 120–129 |
 | 10 | **S3** | trilho | Ingestão única | a semear |
-| 11 | **S4** | trilho | Apresentação | a semear |
-| 12 | **S5** | trilho | Configuração e MatchRunner | a semear |
-| 13 | **S6** | trilho | Launcher web e D13 | a semear |
-| 14 | **S7** | trilho | Plugin JSONL v1 | a semear |
+| 11 | **S5** | trilho | Configuração e MatchRunner | a semear |
+| 12 | **S6** | trilho | Launcher web e D13 | a semear |
+| 13 | **S4** | paralela (desde 03/12) | Apresentação; não espera a S6 | a semear |
+| 14 | **S7** | trilho | Plugin JSONL v1 (depois da S6) | a semear |
 | — | B2 | trilho | Bots etapa 2 | fora do backlog ativo; só se Q16=A |
 | — | S8 | trilho | Aposentar a TUI | fora do backlog ativo; só depois da D13 e do OK do Victor |
 
@@ -133,59 +143,15 @@ Todo agente, inclusive o PM, lê este arquivo antes de propor ou despachar o pr�
 | 25/10 | B1.13 (card 29,97, sobra da B1 fechada) antes de fechar a P1: os plugins de bot voltam na build 2000935 antes do fechamento, contra a regra 5 (sobra atrás da sprint aberta) | Victor (chat com o PM) | entrou depois do par P1.9 + P1.11, no trilho único: `candidato-26`, validado pela partida 101 (`jogavel-2026-10-26-2`) |
 | 04/11 | V1 semeada (30–39) antes de a K1 fechar, contra a regra 2: o V1.1, o V1.2 e as perguntas da pauta (V1.5 a V1.8) começam quando o K1.9 só esperar a partida; o V1.4 (ingerir as aprovadas, janela de dados) espera a K1 fechar | Victor (chat com o PM, plano pós-P1) | o V1.1 fechou em 04/11 (PR #127), com o K1.9 já mergeado; o V1.4 depende do K1.9 no board |
 | 04/11 | Exceção ao trilho único (Q6=A): B1.15 (card 29,99, os 6 plugins de bot na build 2000940) em par com o K1.9 (78, `candidato-27`), validados por uma partida só, com evidências disjuntas (sha256 do cfg e config-hash do compose × load dos 6 plugins e humano sem queda). O vanilla off foi na mesma janela do ff do K1.9 (17:41–18:01). Queda na partida levaria o vanilla de volta a on, com o K1.9 julgado à parte | Victor (chat com o PM, 13:49 e 14:06) | um candidato só (`candidato-27`; o B1.15 é só runbook), e a fase 2 do QA julgou os dois pela partida de 04/11 18:05 (MatchZy 107, id 77): `jogavel-2026-11-04` em `f16121f` |
+| 03/12 | **Fundação primeiro.** A S1 fecha com o que já foi feito (S1.0, S1.0a, S1.1, S1.2, S1.3 e S1.7), sem cumprir os critérios de saída do plano (a régua de 500 linhas e a cadeia toda). S1.4, S1.5, S1.6, S1.8, S1.9 (a PR #144 segue aberta) e S1.10 vão para o Backlog. A ordem passa a S2 → S3 → S5 → S6, com a S4 na pista paralela e a S7 depois. Entram as regras 6 a 8 do processo enxuto. O S2.1 nasce sem a dependência do S1.5 do plano; o S3.1, sem a do S1.6 | Victor (chat com o PM, 03/12: "Aprovo") | a S2 é a sprint da vez no trilho, semeada na 120–129 |
 | 06–08/11 | B1.16 (card 29,991: VPK Medium e os 6 plugins de bot na build 2000942) e B1.17 (card 29,992: só o BotAimImprover mascarado), fora do plano e antes da S1, a sprint da vez, contra a regra 4. Os dois no trilho único, um degrau por vez; a S1 parou por carga e retoma depois deles, um TM por vez | Victor (chat com o PM: 06/11, "B: Medium e plugins", contra a recomendação A, só o Medium; 08/11, "Vamos fazer o A") | o B1.16, sem candidato (só volume e válvula), validado pela MD3 112: `jogavel-2026-11-08` em `dff4222`; o B1.17, `candidato-29`, validado pela 113 e pela MD3 114: `jogavel-2026-11-09` em `29087da` |
 
-## Posição em 09/11
+## Posição em 03/12
 
-Foto do board (`docs/board-cs2/`, fora do git) nesta data, pelos Históricos dos cards 29,991 (B1.16) e 29,992 (B1.17), pelos registros de janela de 05/11, 06/11 e 08/11 (`logs/janelas/`, fora do git) e pelas coletas de 08/11 e 09/11 (`C:/Users/Victor/cs2-tracker-backups/2026-11-08/partida-b116/` e `2026-11-09/partida-b117/`). **O status de cada card é o do board**; esta seção diz a sprint da vez, a ordem da fila e as decisões que a mudaram.
-
-- **Fechadas:** B0 (03/10), B1 com as sobras (B1.9b skins; B1.7 BotAI religado pelo fork 1.8.12-b1.7b; B1.3s, CSSharp v1.0.378, em 25/10; B1.13, os 6 plugins de bot na 2000935, em 26/10; B1.15, os 6 plugins de bot na 2000940, em 04/11), H1, T1 (12/10), P1 (26/10, tag `jogavel-2026-10-26-2`) com as sobras (P1.15 na `jogavel-2026-11-04-2`; P1.19, P1.20 e P1.21 de docs), K1 (04/11, tag `jogavel-2026-11-04`) e V1 (05/11). Fora da ordem, por exceção do Victor (em "Exceções aprovadas"): B1.16 na `jogavel-2026-11-08` e B1.17 na `jogavel-2026-11-09`, os dois registrados pelo B1.18 (este registro).
-- **Estado no ar, conferido contra a `jogavel-2026-11-09`** (`29087da`, objeto de tag `4692d8ae`; o `candidato-29` validado): build **2000942** (CS2 v1.41.9.6), CSSharp v1.0.378, válvula vanilla **off**, **VPK Medium** (`ba754b61…`, lido na coleta de 09/11) e **8 plugins** carregados: MatchZy 0.8.15, captura 0.4.1, RoundDamageRecap e 5 de bot (BotAI do fork com `Applied 40/40`, NadeSystem 1.2.1-b1.13, BotRandomizer, BotBuyPatch e Smarter-Bot), com o **BotAimImprover mascarado** desde a janela de 08/11 19:04–19:24. Config-hash do compose `6427c169…`. Checkout principal no `29087da`. Detalhe e fontes nas [versões conhecidas](../runbooks/versoes-conhecidas.md#tags-jogáveis) e nas [épocas](../runbooks/trilha-de-bots.md#épocas).
-- **Build 2000942:** chegou na janela de 05/11 18:25–21:05 (papel servidor, sem card, Q4 do Victor), pelo `jogavel.py vanilla on` com rede, porque o cliente do Victor já estava nela ("client out of date"). A janela venceu antes da conferência dos plugins de bot (L11), e o jogo ficou em vanilla on até a do B1.16; decisão do Victor: "A: parar TMs e janela".
-- **B1.16** (card 29,991, fora do plano; Victor, 06/11): VPK Medium no lugar do Low, com reversão fácil, e os 6 plugins de bot de volta na 2000942, na janela de 06/11 17:34–17:53. O Victor escolheu "B: Medium e plugins", contra a recomendação A (só o Medium). Sem candidato: só volume e válvula. Validado pela MD3 112 de 08/11 (de_dust2 16x12 e de_mirage 13x7, ids 81 e 82; QA fase 2 APROVADO, G7 OK com ressalvas): tag `jogavel-2026-11-08` no `dff4222`. Depois dela, o relato do Victor: "os bots da dificuldade Medium tão muito rápidos e quase não erram tiro. Essa precisão deveria valer apenas para jogar contra Pro" ([armadilha 29](../armadilhas/bots-e-perfis.md#29-todo-perfil-pro-tem-skill--100)).
-- **B1.17** (card 29,992, fora do plano; Victor, 08/11, "Vamos fazer o A"): só o BotAimImprover mascarado, para comparar a mira; PR #139, merge `29087da`, `candidato-29`, janela de 08/11 19:04–19:24. Validado pela partida 113 e pela MD3 114 de 09/11 (QA fase 2 APROVADO, G7 OK): tag `jogavel-2026-11-09`. Relato do Victor (09/11 16:04): "Melhorou bastante, e agora parece que tá num nível maneiro pra jogar".
-- **Em curso:** este registro (B1.18, docs). Nenhum degrau do caminho de jogo aguarda partida (o `candidato-29` virou a `jogavel-2026-11-09`), e nenhum card da pista paralela está em andamento.
-- **S1 é a sprint da vez no trilho**, semeada em 05/11 às 14:17 na faixa **100–110** (cards 100 a 110, S1.0 a S1.10), com o "Sim, semeie a S1" do Victor. **Concluídos:** S1.0 (100, `tools/metricas.py`; PR #137, merge `1635b77`) e S1.1 (101, lista "não apagar"; PR #138, merge `dff4222`). **Parados por carga desde 05/11:** S1.2 (102, tirar o `enrich_from_demos`), S1.7 (107, miudezas da apresentação) e S1.9 (109, checar os incertos). Em 06/11 o Victor mandou despachá-los ("Sim, despache") com TMs novos em worktree, porque o TM anterior perdeu o isolamento na retomada por mensagem; no S1.7, a leitura do TM para "só os IDs confirmados" é podar só código morto em `web/`, `stats.py` e `matches.py`, sem refatorar nem mudar comportamento. Em 09/11 ("Sim, siga"), a retomada é **um TM por vez, depois do B1.18**, na ordem S1.2 → S1.7 → S1.9, para não pesar a máquina enquanto ele joga (o lag de 06/11 foi com a CPU em 94%). A ordem aprovada em 05/11 ("Aprovado, registre o plano na sprints.md") segue valendo:
-  1. **Feito, offline:** S1.0 e S1.1.
-  2. **Depois do S1.1, offline:** S1.2, S1.3 (103, cadeia da demo), S1.7 (que ainda não é caminho de jogo) e S1.9 (dump de cvars de bot em janela, nada removido).
-  3. **No trilho, um degrau por vez, cada um com uma partida do Victor:** S1.6 (106, caminho CSV) → S1.8 (108, miudezas do caminho de jogo, com o DefaultAgents, pede janela) → S1.4 (104, caminho de demo e modo nativo) → S1.10 (110, GOTV em dois passos, duas partidas). O S1.5 (105, awpy e polars fora) vem logo depois do S1.4, offline.
-  4. **No S1.4**, o critério do plano ("partidas 1–2 mantidas") diverge da Q11=C ([ADR-0006, Consequências](../adr/0006-pauta-1.md#consequências), linhas 71-75): o card para e o PM leva a decisão ao Victor antes do dev; ele também pede janela de dados e runbook (backup antes pelo `tools/backup.py`). A Q11 também mexe no S1.2, S1.3 e S1.5, e a Q12=A dá ao S1.10 mais 2 partidas para desligar o GOTV.
-
-  Total previsto: 5 a 6 partidas do Victor, acima das 3–4 da tabela "O que cada sprint contempla", porque a Q12=A dá ao S1.10 duas partidas.
-- **Régua da S1** (Victor, 05/11, "A: contra 8.028"): o critério "≥ 500 linhas a menos" se mede pelo `tools/metricas.py` (S1.0), no escopo raiz + `web/` + `cs2tracker/`, contra a base de 8.028 linhas da `jogavel-2026-09-26`: a meta é ≤ 7.528. Em 05/11 a contagem era 8.820, faltando ~1.292.
-- **Pista paralela:** sem sprint da vez. A V1 era a última da pista (H1 → T1 → K1 → V1), e a tabela "Ordem de execução" não tem outra sprint paralela.
-- **V1 FECHADA em 05/11** ("órfãs decididas e ingeridas ou arquivadas; ADR-0006"): a Q10 revista pelo Victor ("Esquece essa partida", 09:09; "Sim, eu apago", 13:27), as 10 órfãs apagadas à mão por ele de `docker/events-live/`, com a cópia em `C:/Users/Victor/cs2-tracker-backups/2026-11-04/partida-p115/docker/events-live/`, nenhuma ingerida; as respostas Q1–Q21 no [ADR-0006](../adr/0006-pauta-1.md) (PR #134, merge `ec2b9d5`). No Backlog, sem execução: o V1.4 (33) e o V1.4a (32,5; a PR #132 fechou sem merge).
-- **P1 FECHADA em 26/10** pelo Victor: "Fecha a P1 com as duas ressalvas registradas." Últimos degraus: o par P1.9 (88, template do `match_config` em `docker/match_config.template.json` e runtime em `docker/runtime/`, montado) + P1.11 (90, 27015/tcp só em 127.0.0.1), com o P1.9b (88,5, coleta e evidência no caminho novo), na `jogavel-2026-10-26` (`09e54bd`; partida 100, `events_100_map0`), e o B1.13 na `jogavel-2026-10-26-2` (`57e357b`; partida 101, `events_101_map0`; [versões conhecidas](../runbooks/versoes-conhecidas.md#tags-jogáveis)). **Ressalvas do Victor**, só com prova por teste:
-  1. o início sozinho do mapa 3 de uma MD3 (e o lado dele, `map_sides[2]`): a MD3 de 20/10 foi 2x0;
-  2. "partida interrompida gera 1 orphan com os rounds dela": só prova por teste desde o P1.10.
-  Quando qualquer das duas acontecer ao vivo, o QA confere na coleta normal da partida, sem card novo.
-- **Trilho até a P1:** P1.1 (`jogavel-2026-10-13`), P1.1a (`jogavel-2026-10-14`), P1.1b (`jogavel-2026-10-16`), P1.2 (`jogavel-2026-10-17`; válvula vanilla), P1.1c (`jogavel-2026-10-19`), P1.1d (`jogavel-2026-10-19-2`), P1.3 + P1.4 (`jogavel-2026-10-19-3`), P1.5 + P1.6 (`jogavel-2026-10-20`; MD3 de matchid 93, 2x0), P1.7 + P1.8 (`jogavel-2026-10-21`; o `candidato-21` reprovado e revertido antes), P1.10 com o B1.3s (`jogavel-2026-10-25`), P1.9 + P1.11 (`jogavel-2026-10-26`) e o B1.13 (`jogavel-2026-10-26-2`). O P1.12 (91; SPEC e M5) fechou na pista paralela (PR #105).
-- **Trilho depois da P1:** o par K1.9 + B1.15 (`jogavel-2026-11-04`), o P1.15 (`jogavel-2026-11-04-2`), o B1.16 (`jogavel-2026-11-08`) e o B1.17 (`jogavel-2026-11-09`).
-- **Abertos fora da ordem:** em Backlog pelo plano de 04/11, P1.16 (92,7, forçar início com o lado do mapa 1 na MD3), P1.17 (92,8, servidores duplicados na LAN), P1.18 (92,9, captura sem `equip_freeze_end` e `equipment_value` de bot, para a S7) e o B1.14 (29,98, música de MVP em loop entre os halves; paliativo do Victor: volume da música de MVP zerado). Adiados no Backlog: K1.7 (76, histórico de planos) e H1.10 (48, limpeza de worktrees). Sobras de antes: T1.7 (`.gitattributes`), B0.11 (comentários do compose), B0.7d (bloquear docker cru), B1.2 e B1.8b. Pergunta do Victor (06/11): escolher a dificuldade dos bots no wizard é possível, mas é caminho de jogo e, pela D13, só no wizard web; vira card no Backlog quando ele quiser.
-- **Lições:** L06 e L08 a L13 aplicadas (B0.7i e P1.14; [licoes.md](licoes.md)); a L07 segue pendente (o `marcar` gravar o `candidato.json` só com o código no checkout). Também pendente, sem card: a linha da `jogavel-2026-11-04-2` em `logs/jogavel/tags.md` (fora do git), que a tag criada com git cru não gravou.
-- **T2 (B1.12d, card 29,95, Concluída no board): fechado.** Braço processo velho na janela de 19/10 e braço processo novo na de 20/10 (09:08–09:27, com o `docker restart` aprovado na hora pelo Victor), 6 viradas cada, sem queda, segfault nem `FATAL`; somando o T1 de 13/10, 24 viradas sem queda e pico de 4,5 GiB de 7,69. A memória do container sobe a cada carga de mapa e não é devolvida. Recomendação: reiniciar o servidor antes de uma MD3 é precaução barata (o restart custa 13 s), não correção comprovada; as hipóteses H1 e H2 seguem abertas ([B1.12, 9.5](../runbooks/b1.12-segfault-troca-de-mapa-md3.md#95-recomendação-ao-victor)).
-- **MD3:** jogada de novo na 2000942, as duas com os plugins de bot: a 112 (08/11, 2x0 para o Victor) e a 114 (09/11, 0x2). Nos dois `changelevel` saiu `recv queue overflow` e o humano voltou a `FULL` em ~4 s, sem desconexão. Antes de uma MD3, o restart do servidor segue como a precaução do T2, com o OK do Victor na hora.
-- **Ambiente:** o Docker Desktop cai quase toda madrugada desde 13/09 (exit 0x40010004; `docs/armadilhas/windows-e-docker.md`): o container para, o json-file corrompe e o `coletar` reconstrói pelo `--tail` (B0.7h). Build do CS2 em vigor: **2000942** (CS2 v1.41.9.6), desde a janela de 05/11; a 2000940 durou de 04/11 a 05/11. CSSharp em vigor: v1.0.378, desde a janela de 25/10. O cliente do Victor precisa da mesma build do servidor. A máquina pesa com agentes rodando enquanto ele joga (CPU 94% no lag de 06/11): por isso um TM por vez.
-- **Decisões do Victor de 15 a 17/10:** ordem nova do trilho (MD1 primeiro); P1.1c e P1.1d; vanilla on/off só em janela.
-- **Decisão do Victor de 19/10:** os 3 pares da exceção ao trilho único (ver "Exceções aprovadas") e a ordem de então: P1.3+P1.4 → T2 → P1.6 → P1.5 → P1.7+P1.8 → P1.10 → P1.9+P1.11. Com a janela T2 vencida, a opção A: o resto do T2 numa janela curta depois.
-- **Decisões do Victor de 20/10:** T2 fechado, com a opção C para o restart (o `docker restart` segue na regra ask do B0.4, e ele aprova na hora); P1.6 adiantado e P1.5 em par com ele (ver "Exceções aprovadas"); a fila do trilho fica P1.7+P1.8 → P1.10 → P1.9+P1.11, com o P1.12 na pista paralela.
-- **Decisão do Victor de 22/10 (opção A):** com o P1.7 + P1.8 validados, a fila restante é P1.10 sozinho, com a conferência do BotAI na janela dele, e depois o par P1.9 + P1.11 numa janela.
-- **Decisão do Victor de 23/10 (opção B):** com a queda na entrada do humano na 2000935, não jogar até a correção; o jogo fica em vanilla on, e a investigação dos plugins de bot na 2000935 fica para depois.
-- **Decisão do Victor de 24/10:** o card B1.3s (CSSharp v1.0.378 oficial, com o download aprovado) em par com o P1.10 (ver "Exceções aprovadas").
-- **Decisão do Victor de 25/10:** os plugins de bot voltam antes de fechar a P1 (B1.13, ver "Exceções aprovadas").
-- **Decisões do Victor de 26/10:** OK do download do NuGet `CounterStrikeSharp.API` 1.0.375 (G5) e da janela do B1.13; OK de apagar o residual de 0 B do volume; a P1 fechada com as duas ressalvas (acima).
-- **Decisões do Victor de 04/11:** o plano pós-P1 (11:48): o K1.9 primeiro no trilho único, os cards B0.7i e P1.14 na pista paralela, a V1 semeada na 30–39 com a exceção de começar antes de a K1 fechar (ver "Exceções aprovadas"), em Backlog o `start_match` com o container pausado (próximo degrau depois do K1.9), o forçar início com o lado do mapa 1, a LAN duplicada, o `equip_value` de bot e o B1.14, e as ressalvas da P1 só ao vivo; a janela das 12:09 ("Aprovo o plano e não estou mais jogando, pode mexer no servidor.") para atualizar a build com rede, com vanilla on; OK ao B1.15 (13:49, "Sim, crie e despache") e o par com o K1.9 numa partida só (ver "Exceções aprovadas"); a opção 1 às 17:39 (janela agora, plugins de volta antes de jogar), com "pode mexer no servidor"; depois da partida, **"Aprovar e manter"** (os 6 plugins ficam ligados, sem vanilla on, no lugar do combinado das 13:49) e **"Agora não"** para um card do overflow no signon; e os cards de docs P1.19 e P1.20 ("Sim, depois do K1.9").
-- **Decisões do Victor de 05/11** (chat com o PM, gravadas nos Históricos do board):
-  - **P1.21** (92,97, sobras de 04/11 com o `jogavel.py marcar --data`): "Sim, crie e despache" (09:12); fechou às 09:52 (PR #133).
-  - **Q10 revista**, em dois passos. Às 09:09, "Esquece essa partida": a de_ancient de 27/10 não será ingerida e passa a arquivar. Às 13:27, "Sim, eu apago": as 10 órfãs são apagadas à mão por ele de `docker/events-live/`, com a cópia no backup de 04/11 (acima). Nenhum card de ferramenta foi criado.
-  - **PR #132 fechada sem merge** (V1.4a): "Sim, feche" (09:10). O V1.4 e o V1.4a ficam no Backlog.
-  - **Q11 a Q14** (10:42), no [ADR-0006](../adr/0006-pauta-1.md): Q11 = C, apagar as partidas 1 e 2, contra a recomendação A (muda o S1.4, acima); Q12 = A, desligar o GOTV em dois passos, cada um validado numa partida; Q13 = A, aposentar o estático só depois do S6.4 e da paridade confirmada na 8000; Q14 = A, os tiles ficam como pendência e o protótipo `home.html` vai para a KB, sem nunca ser apagado.
-  - **V1.9** (38, ADR-0006): card do plano de 26/09, sem decisão nova; andou depois das respostas das 10:42 e fechou às 11:13 (PR #134).
-  - **V1.10** (39, a Posição de 05/11): "Sim, crie e despache".
-  - **S1 semeada** (14:17, cards 100 a 110): "Sim, semeie a S1".
-  - **Ordem da S1** (14:19, em "S1 é a sprint da vez no trilho", acima): "Aprovado, registre o plano na sprints.md"; o registro é o S1.0a (100,5).
-  - **Régua da S1**: "A: contra 8.028" (acima, em "Régua da S1").
-  - **Build 2000942**: com o cliente já nela, "A: parar TMs e janela": os TMs da S1 parados e a janela de 05/11 18:25.
-- **Decisões do Victor de 06 a 09/11:** 06/11, "B: Medium e plugins" (B1.16) e "Sim, despache" (TMs novos em worktree para S1.2, S1.7 e S1.9); 08/11, "Vamos fazer o A" (B1.17); 09/11, "Sim, siga" (este registro, o B1.18, e depois a S1 retomada um TM por vez).
-
-Quem fecha uma sprint, abre exceção ou muda a fila atualiza esta seção no mesmo dia (PM). Sprint nova semeada no board ganha a faixa na tabela "Ordem de execução".
+- **Trilho:** S2 é a sprint da vez (cards 120 a 125). Antes dela, o `candidato-30` (B1.19, CSSharp v1.0.380 na build 2000943, card 29,994) aguarda a partida do Victor; o S2.1 pode entrar com ele num lote (regra 7).
+- **Estado no ar:** build 2000943, CSSharp v1.0.380, VPK Medium, 8 plugins com o BotAimImprover mascarado (janela de 13/11). A última tag jogável é a `jogavel-2026-11-09`.
+- **Pista paralela:** sem sprint da vez; a S4 entra quando for semeada.
+- **Fechadas:** B0, B1, H1, T1, K1, V1, P1 e S1 (03/12, por exceção).
+- **Backlog que fica:** o que sobrou da S1 (acima), P1.16, P1.17, P1.18, B1.14, K1.7, H1.10, V1.4, V1.4a e as sobras antigas (T1.7, B0.11, B0.7d, B1.2, B1.8b). Escolher a dificuldade dos bots é do wizard web (D13): vira card quando o Victor quiser.
+- **Ambiente:** o Docker Desktop cai quase toda madrugada (`docs/armadilhas/windows-e-docker.md`); antes de uma MD3, reiniciar o servidor com OK do Victor (T2). A máquina pesa com agentes rodando: uma sessão de trabalho por vez enquanto ele joga.
+- **Histórico:** a Posição de 09/11, com as decisões de 15/10 a 09/11, está no git (`git log -p docs/agents/sprints.md`).
