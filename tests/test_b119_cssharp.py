@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
 Card B1.19: CSSharp v1.0.380 (fix do CS2 v1.41.9.7, build 2000943), instalada à
-mão no volume pelo papel servidor. Prende o pin do compose (que veio do teste do
-B1.3s), a tabela G5 do asset sem runtime e a ordem da janela: vanilla on com
-smoke de changelevel antes, vanilla off só depois das conferências, e a volta
-com o YAML antes do volume. Só leitura de arquivo versionado: nada de processo,
-rede ou Docker.
+mão no volume pelo papel servidor. Prende a tabela G5 do asset sem runtime e a
+ordem da janela: vanilla on com smoke de changelevel antes, vanilla off só
+depois das conferências, e a volta com o YAML antes do volume. O pin vigente do
+compose saiu daqui no B1.20 (v1.0.381): é o tests/test_b120_cssharp.py que o
+prende agora. Só leitura de arquivo versionado: nada de processo, rede ou
+Docker.
 """
 import re
 from pathlib import Path
@@ -32,17 +33,6 @@ def _secao(texto, titulo):
     achado = re.search(rf"^#+ {re.escape(titulo)}[^\n]*\n(.*?)(?=^#+ |\Z)", texto, re.M | re.S)
     assert achado, f"seção '{titulo}' sumiu"
     return achado.group(1)
-
-
-def test_compose_pina_o_par_com_a_cssharp_1_0_380():
-    compose = _texto(RAIZ / "docker-compose.yml")
-    linhas = [x.strip() for x in compose.splitlines()
-              if "FIXED_VERSION=" in x and not x.strip().startswith("#")]
-    assert linhas == ["- MMSOURCE_FIXED_VERSION=2.0.0.1469",
-                      "- CSSHARP_FIXED_VERSION=v1.0.380",
-                      "- MATCHZY_FIXED_VERSION=0.8.15"]
-    assert "1469 com 1.0.375 a 1.0.380" in compose
-    assert "[[ADR-0009]] e [[b1.19-cssharp-1.0.380]]" in compose
 
 
 def test_runbook_traz_a_tabela_g5_e_baixa_so_o_sem_runtime():
