@@ -27,7 +27,7 @@ fontes:
   - "docs/agents/plano-2026-09-26.json:2366-2382 (S7.1: contrato v1 e ADR do que se captura)"
   - "docs/adr/0006-pauta-1.md:53-56 (Q11, Q13 e Q14)"
   - "docs/adr/0006-pauta-1.md:71-83 (Consequências da Q11=C, da Q13 e da Q14)"
-  - "docs/agents/sprints.md:155-159 (ordem da S1 e a divergência do S1.4)"
+  - "commit 03c2a59 (docs/agents/sprints.md:155-159 nesse commit: ordem da S1 e a divergência do S1.4)"
   - "AGENTS.md:10 (wizard_tui.py vivo e sem diff até a D13)"
   - "AGENTS.md:33 (C:/cs2server intocado)"
   - "parser.py:56-62"
