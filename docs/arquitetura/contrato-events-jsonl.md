@@ -7,7 +7,7 @@ fontes:
   - "docker/plugins-src/Cs2TrackerEvents/Cs2TrackerEventsPlugin.cs:251-337 (fila, thread de escrita e UTF8Encoding sem BOM)"
   - "docker/plugins-src/Cs2TrackerEvents/Cs2TrackerEventsPlugin.cs:360-712 (os onze tipos)"
   - "parser.py:1037-1055 (leitura em utf-8-sig)"
-  - "parser.py:1103-1199 (despacho por type)"
+  - "parser.py:839-935 (despacho por type)"
   - "watcher.py:502-587 (arquivamento e colisão, P1.1a e P1.1b)"
   - "start_match.py:52-120 (órfão real, P1.1, e a morte de pós-jogo, P1.1d)"
   - "start_match.py:823-831"

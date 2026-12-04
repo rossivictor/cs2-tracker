@@ -9,7 +9,7 @@ fontes:
   - "commit 4c19249"
   - "docker/plugins-src/Cs2TrackerEvents/Cs2TrackerEventsPlugin.cs:52 (ModuleVersion 0.4.0)"
   - "docker/plugins-src/Cs2TrackerEvents/Cs2TrackerEventsPlugin.cs:251-337 (fila e thread de escrita)"
-  - "parser.py:992-1199 (store_match_from_events)"
+  - "parser.py:728-935 (store_match_from_events)"
   - "docs/arquitetura/contrato-events-jsonl.md:42-52"
   - "docs/armadilhas/legado-gotv-e-nativo.md:18-22 (item 53)"
   - "pyproject.toml:20-21 (awpy e polars, só para demos)"
