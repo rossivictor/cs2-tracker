@@ -43,6 +43,7 @@ import argparse
 import json
 import re
 import shutil
+import sqlite3
 import subprocess
 import time
 import traceback
@@ -55,6 +56,7 @@ try:
 except ImportError:
     RconClient = None
 
+import db
 from parser import (demo_name_no_banco, parse_and_store, store_match_from_csv,
                     store_match_from_events)
 from config import (
@@ -461,6 +463,16 @@ class MatchWatcher:
             n += 1
         return nome
 
+    def _no_banco(self, demo_name):
+        """demo_name_no_banco que nunca impede o arquivamento: banco ilegível
+        conta como "não está" (S2.2)."""
+        try:
+            return demo_name_no_banco(self.db_path, demo_name)
+        except sqlite3.Error as exc:
+            print(f"[PIPELINE] [AVISO] Não consegui ler o banco ({exc!r}); "
+                  f"arquivando {demo_name} assim mesmo.")
+            return False
+
     def on_matchzy_map_finished(self, matchid, map_number, winner):
         """
         Chamado quando o MatchZy termina de escrever o CSV de stats de UM
@@ -490,7 +502,7 @@ class MatchWatcher:
         # Colisão: o nome já existe em disco ou no banco e o current.jsonl tem partida
         # nova; ela ganha um nome livre (events_<matchid>_map<N>__<utc>) e o antigo
         # fica intacto. ver [[contrato-events-jsonl]]
-        no_banco = tem_eventos and demo_name_no_banco(self.db_path, demo_name)
+        no_banco = tem_eventos and self._no_banco(demo_name)
         if tem_eventos and (archived.exists() or no_banco):
             antigo = demo_name
             if not no_banco:
@@ -523,8 +535,20 @@ class MatchWatcher:
         stored = False
         if archived.exists():
             meta["demo_name"] = demo_name
-            store_match_from_events(archived, meta, self.db_path, self.identity)
-            stored = True
+            # S2.2: o schema (migração) vem DEPOIS do rename. Se ele falha
+            # (lockfile preso, backup sem espaço, banco ilegível), os eventos
+            # já estão arquivados e o watcher segue; a partida entra depois
+            # pelo tools/reingest_events.py.
+            try:
+                db.ensure_schema(self.db_path)
+            except Exception as exc:
+                print(f"[PIPELINE] [ERRO] O schema do banco não ficou pronto ({exc!r}). "
+                      f"Eventos arquivados em {archived.name}, sem linha no banco: "
+                      f"reingira com tools/reingest_events.py.")
+                traceback.print_exc()
+            else:
+                store_match_from_events(archived, meta, self.db_path, self.identity)
+                stored = True
         else:
             print(f"[PIPELINE] Sem eventos pro mapa {map_number} de {matchid} "
                   f"(current.jsonl vazio ou já truncado).")
