@@ -20,11 +20,9 @@ INDICES = {
     "idx_rounds_match", "idx_kills_match", "idx_kills_tick", "idx_damages_match",
     "idx_pos_match", "idx_matches_played", "idx_blinds_match", "idx_rstats_match",
 }
-NOMES_REEXPORTADOS = (
-    "SCHEMA", "INDEXES", "_NEW_MATCH_COLUMNS", "_NEW_EVENT_COLUMNS",
-    "_NEW_DAMAGE_COLUMNS", "_NEW_ROUND_COLUMNS", "_NEW_POSITION_COLUMNS",
-    "_migrate_columns", "_migrate_matches_columns", "init_db",
-)
+# Os `_NEW_*_COLUMNS` e o `_migrate_columns` saíram no S2.3: os ALTERs viraram
+# a migração m0002 e ninguém os importava pelo parser.
+NOMES_REEXPORTADOS = ("SCHEMA", "INDEXES", "init_db")
 
 
 @pytest.fixture

@@ -11,6 +11,6 @@ Migração publicada não muda: o passo seguinte é um módulo novo, com a vers�
 seguinte, registrado em MIGRACOES.
 """
 
-from migrations import m0001_base
+from migrations import m0001_base, m0002_colunas_novas
 
-MIGRACOES = [m0001_base]
+MIGRACOES = [m0001_base, m0002_colunas_novas]
