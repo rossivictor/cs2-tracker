@@ -1,0 +1,24 @@
+{# Fragmento da tela de partida (S6.3): trocado inteiro a cada 2 s pelo HTMX
+   (GET /partida/log). Sem SSE — o estado vive em memória no processo. #}
+<div id="partida-box"{% if running or forcing %} hx-get="/partida/log" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  <p class="status">
+    {% if running %}<strong>Partida em curso.</strong>
+    {% else %}<strong>Nenhuma partida em curso.</strong> Fim normal ou erro: o log abaixo fica, e dá para iniciar de novo pelo Resumo.{% endif %}
+  </p>
+  <div class="actions">
+    <form hx-post="/partida/forcar-inicio" hx-target="#partida-box" hx-swap="outerHTML">
+      <button type="submit"{% if forcing %} disabled{% endif %}>Forçar início / rebalancear bots</button>
+    </form>
+    {% if awaiting_ready %}
+    <form hx-post="/partida/ready" hx-target="#partida-box" hx-swap="outerHTML">
+      <button type="submit" class="primary">Já conectei e dei .ready - iniciar partida</button>
+    </form>
+    {% endif %}
+    {% if not running %}
+    <a class="btn" href="/summary">Voltar ao Resumo</a>
+    {% endif %}
+  </div>
+  <div id="partida-log" class="history log">
+    {% for line in lines %}<div>{{ line }}</div>{% endfor %}
+  </div>
+</div>

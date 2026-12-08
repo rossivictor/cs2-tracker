@@ -7,17 +7,22 @@ Lados -> Resumo), num app FastAPI em vez de Textual. Toda a lógica de
 transição/validação continua em wizard_core.WizardSession (F2.1) — este
 arquivo só monta rotas e templates, igual o wizard_tui.py só monta telas.
 
-A tela de Partida (SSE, log ao vivo, `.ready`) é a F3.3/item 6 do
-docs/SPEC.md — ainda não existe aqui. Chegar no Resumo é o fim do caminho
-por enquanto; pra realmente jogar, use wizard_tui.py ou start_match.py.
+O Resumo inicia a partida (S6.3): `POST /partida/iniciar` chama
+wizard_core.launch numa thread, igual a LaunchScreen da TUI, e a tela
+/partida mostra o log (polling HTMX, sem SSE), o botão ".ready" e o
+"Forçar início". O estado da partida mora em memória NESTE processo: rode o
+uvicorn SEM `--reload` (o reload mataria a partida e o watcher) e com um
+worker só.
 
 Uso:
-    .venv\\Scripts\\python.exe -m uvicorn web.app:app --reload
+    C:/Users/Victor/Projetos/cs2-tracker/.venv/Scripts/python.exe -m uvicorn web.app:app --host 127.0.0.1 --port 8000
 Abre em http://127.0.0.1:8000/
 """
 import json
 import random
 import sys
+import threading
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -36,8 +41,12 @@ import report
 import roster
 import stats
 import wizard_core as core
-from config import COMPOSE_FILE, CONTAINER_NAME, DB_PATH
+from config import COMPOSE_FILE, CONTAINER_NAME, DB_PATH, MATCH_CONFIG_FILE, load_env
 
+# Mesmos defaults do WizardApp da TUI (wizard_tui.py).
+RCON_HOST = "127.0.0.1"
+RCON_PORT = 27015
+BOOT_TIMEOUT = 300
 PROFILE_PATH = ROOT / "data" / "profile.json"
 
 STEP_NAMES = ["Jogador & Formato", "Lineups", "Mapas", "Lados", "Resumo"]
@@ -62,7 +71,15 @@ _STEP_DISPLAY_INDEX = {
     core.STEP_SUMMARY: 5,
 }
 
-app = FastAPI(title="CS2 Tracker — Wizard")
+@asynccontextmanager
+async def _lifespan(_app):
+    yield
+    # Como o action_quit da TUI: solta a thread pendurada no ".ready" e
+    # encerra o watcher, senão ele sobrevive ao uvicorn.
+    _partida.encerrar()
+
+
+app = FastAPI(title="CS2 Tracker — Wizard", lifespan=_lifespan)
 # Duas pastas de template na mesma Environment: web/templates (wizard) e
 # templates/ na raiz (home/report, docs/features/M3.5-home.md) — o wizard
 # agora renderiza a home como fundo do modal de partida (item 8,
@@ -735,3 +752,222 @@ def reset():
     _competitive["mine"] = False
     _competitive["enemy"] = False
     return RedirectResponse("/", status_code=HTTP_303_SEE_OTHER)
+
+
+# --------------------------------------------------------------------------- #
+# Partida (S6.3) — iniciar pelo browser. Equivalente à LaunchScreen da TUI:
+# core.launch numa thread, confirm_ready preso num Event, core.force_start no
+# botão manual. Estado em memória do processo (uma partida por vez, D1/D5).
+# --------------------------------------------------------------------------- #
+
+# Telas do wizard: com partida em curso, levam à tela de partida.
+_WIZARD_PREFIXES = ("/setup", "/lineups", "/maps", "/veto", "/sides", "/summary", "/back", "/reset")
+_MAX_LOG_LINES = 10000
+
+# Texto do HINT da LaunchScreen (wizard_tui.py), numa linha só.
+LAUNCH_HINT = (
+    "Enquanto o servidor sobe, deixe o CS2 aberto. Quando o log pedir, conecte por "
+    "Jogar > Servidores > Rede Local, ou pela console do jogo: connect 127.0.0.1:27015. "
+    "Já conectado, digite .ready no chat do jogo e volte aqui pra confirmar. "
+    "Se um mapa ficar no warmup, use Forçar início para repetir o start e rebalancear."
+)
+
+
+class _Partida:
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.rcon_lock = threading.Lock()  # o mesmo para launch e force_start
+        self.reset()
+
+    def reset(self) -> None:
+        self.lines: List[str] = []
+        self.running = False
+        self.forcing = False
+        self.awaiting_ready = False
+        self.ready_event: Optional[threading.Event] = None
+        self.watcher_proc = None
+        self.setup = None
+
+    def log(self, text: str) -> None:
+        text = str(text).rstrip("\n")
+        if not text:
+            return
+        with self.lock:
+            self.lines.append(text)
+            del self.lines[:-_MAX_LOG_LINES]
+
+    def snapshot(self) -> dict:
+        with self.lock:
+            return dict(
+                lines=list(self.lines), running=self.running,
+                forcing=self.forcing, awaiting_ready=self.awaiting_ready,
+                started=self.setup is not None, hint=LAUNCH_HINT,
+            )
+
+    def confirm_ready(self) -> None:
+        """Passado ao run_match no lugar do input(): segura a thread até o clique."""
+        event = threading.Event()
+        with self.lock:
+            self.ready_event = event
+            self.awaiting_ready = True
+        event.wait()
+
+    def release_ready(self) -> bool:
+        with self.lock:
+            event, self.ready_event = self.ready_event, None
+            self.awaiting_ready = False
+        if event is None:
+            return False
+        event.set()
+        return True
+
+    def encerrar(self) -> None:
+        self.release_ready()
+        proc = self.watcher_proc
+        if proc and proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=10)
+            except Exception:
+                proc.kill()
+
+    def _on_watcher_started(self, proc) -> None:
+        self.watcher_proc = proc
+
+    def run_launch(self, setup, password: str) -> None:
+        try:
+            core.launch(
+                setup,
+                container_name=CONTAINER_NAME,
+                compose_file=COMPOSE_FILE,
+                match_config_file=MATCH_CONFIG_FILE,
+                rcon_host=RCON_HOST,
+                rcon_port=RCON_PORT,
+                rcon_password=password,
+                boot_timeout=BOOT_TIMEOUT,
+                skip_up=False,
+                on_watcher_started=self._on_watcher_started,
+                watcher_output=lambda line: self.log(f"[WATCHER] {line}"),
+                confirm_ready=self.confirm_ready,
+                rcon_lock=self.rcon_lock,
+                log=self.log,
+            )
+            self.log("[WIZARD] Partida encerrada.")
+        except BaseException as exc:  # inclui o sys.exit() do start_match
+            self.log(f"[ERRO] {exc}")
+        finally:
+            with self.lock:
+                self.running = False
+                self.awaiting_ready = False
+                self.ready_event = None
+                self.watcher_proc = None
+
+    def run_force_start(self, setup, password: str) -> None:
+        try:
+            self.log("[WIZARD] Início manual solicitado.")
+            core.force_start(
+                setup,
+                container_name=CONTAINER_NAME,
+                match_config_file=MATCH_CONFIG_FILE,
+                rcon_host=RCON_HOST,
+                rcon_port=RCON_PORT,
+                rcon_password=password,
+                rcon_lock=self.rcon_lock,
+                log=self.log,
+            )
+            self.log("[WIZARD] Início manual concluído.")
+        except BaseException as exc:
+            self.log(f"[ERRO] Falha no início manual: {exc}")
+        finally:
+            with self.lock:
+                self.forcing = False
+
+
+_partida = _Partida()
+
+_SEM_SENHA = "[ERRO] CS2_RCONPW não configurado - preencha .env (veja .env.example)."
+
+
+def _read_rcon_password() -> Optional[str]:
+    """Do .env, em tempo de execução, como o main() da TUI."""
+    password = load_env(ROOT / ".env").get("CS2_RCONPW")
+    if not password or password == "CHANGE_ME_LOCAL_ONLY":
+        return None
+    return password
+
+
+@app.middleware("http")
+async def _partida_em_curso_bloqueia_wizard(request: Request, call_next):
+    if _partida.running and request.url.path.startswith(_WIZARD_PREFIXES):
+        return RedirectResponse("/partida", status_code=HTTP_303_SEE_OTHER)
+    return await call_next(request)
+
+
+def _fragment(request: Request):
+    return templates.TemplateResponse(request, "_partida_fragment.html", _partida.snapshot())
+
+
+def _conflito(texto: str) -> Response:
+    return Response(texto, status_code=409, media_type="text/plain; charset=utf-8")
+
+
+@app.post("/partida/iniciar")
+def partida_iniciar():
+    if _session.step != core.STEP_SUMMARY:
+        return _redirect_for_step()
+    password = _read_rcon_password()
+    with _partida.lock:
+        if _partida.running:
+            return _conflito("Já existe uma partida em curso.")
+        try:
+            setup = _session.to_match_setup()
+        except core.WizardError as exc:
+            _set_flash(str(exc))
+            return _redirect_for_step()
+        _partida.lines = []
+        _partida.forcing = False
+        _partida.setup = setup
+        _partida.running = password is not None
+    if password is None:
+        _partida.log(_SEM_SENHA)
+    else:
+        _partida.log("[WIZARD] Iniciando partida...")
+        threading.Thread(target=_partida.run_launch, args=(setup, password),
+                         name="partida-launch", daemon=True).start()
+    return RedirectResponse("/partida", status_code=HTTP_303_SEE_OTHER)
+
+
+@app.get("/partida")
+def partida_screen(request: Request):
+    snap = _partida.snapshot()
+    if not snap["started"]:
+        return _redirect_for_step()
+    return _render(request, "partida.html", **snap)
+
+
+@app.get("/partida/log")
+def partida_log(request: Request):
+    """Fragmento do polling HTMX (log, botões e estado), sem SSE."""
+    return _fragment(request)
+
+
+@app.post("/partida/ready")
+def partida_ready(request: Request):
+    _partida.release_ready()
+    return _fragment(request)
+
+
+@app.post("/partida/forcar-inicio")
+def partida_forcar_inicio(request: Request):
+    password = _read_rcon_password()
+    with _partida.lock:
+        setup = _partida.setup
+        if setup is None or _partida.forcing:
+            return _conflito("Sem partida iniciada, ou início manual já em curso.")
+        _partida.forcing = password is not None
+    if password is None:
+        _partida.log(_SEM_SENHA)
+    else:
+        threading.Thread(target=_partida.run_force_start, args=(setup, password),
+                         name="partida-force-start", daemon=True).start()
+    return _fragment(request)
