@@ -1,8 +1,8 @@
 """
 CS2 Tracker — Banco
 ====================
-Schema do SQLite e abertura do banco: cria as tabelas e os índices e adiciona
-as colunas novas em bancos já existentes (init_db).
+Schema do SQLite e abertura do banco: cria as tabelas e os índices e leva o
+banco à versão do código pelas migrações de `migrations/` (init_db).
 
 Saiu do parser.py no card S2.1 por movimento puro (mesmo SQL, mesma ordem,
 mesmos nomes); o parser reexporta tudo, então `from parser import init_db`
@@ -14,6 +14,11 @@ e cada passo mora em `migrations/` (m0001_base é o schema de antes da S2).
 `ensure_schema` aplica o que falta com lockfile, BEGIN IMMEDIATE e backup
 antes-vN, e recusa DROP e RENAME; banco com versão maior que a do código
 segue com aviso. O `init_db` passa por ele.
+
+Desde o S2.3 o schema só evolui por migração: os ALTER TABLE ADD COLUMN que
+moravam aqui (`_NEW_*_COLUMNS`, `_migrate_columns`) estão na m0002, e SCHEMA e
+INDEXES abaixo são o schema de base da m0001, que não muda mais. Coluna ou
+tabela nova é migração nova.
 """
 
 import os
@@ -24,6 +29,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 
+# Schema de base da v1 (m0001), congelado: não mude; coluna nova é migração.
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS matches (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -204,89 +210,6 @@ CREATE INDEX IF NOT EXISTS idx_matches_played ON matches(played_at);
 CREATE INDEX IF NOT EXISTS idx_blinds_match   ON player_blinds(match_id, round_num);
 CREATE INDEX IF NOT EXISTS idx_rstats_match   ON round_stats(match_id, round_num);
 """
-
-
-_NEW_MATCH_COLUMNS = {
-    "source": "TEXT DEFAULT 'demo'",
-    "agg_kills": "INTEGER",
-    "agg_deaths": "INTEGER",
-    "agg_assists": "INTEGER",
-    "agg_damage": "INTEGER",
-    "agg_hs_kills": "INTEGER",
-    "agg_shots_fired": "INTEGER",
-    "agg_shots_hit": "INTEGER",
-    # Placar do ponto de vista do humano. score_ct/score_t continuam sendo
-    # rounds por LADO, que num MR12 não são o placar de ninguém (os times
-    # trocam de lado no intervalo) — ver docs/features/M0.5-placar.md.
-    "score_mine": "INTEGER",
-    "score_theirs": "INTEGER",
-    "score_source": "TEXT",
-    "outcome": "TEXT",
-    # Tamanho da série (1/3/5 -> BO1/BO3/BO5), lido do match_config.json no
-    # momento da ingestão (ver watcher.on_matchzy_map_finished). NULL em
-    # partidas ingeridas antes desta coluna existir — não dá pra
-    # reconstruir isso retroativamente.
-    "series_num_maps": "INTEGER",
-}
-
-_NEW_EVENT_COLUMNS = {
-    # 1 = evento ocorrido depois da primeira morte do humano no round, ou
-    # seja, com ele controlando um bot (takeover). Não conta pro K/D dele.
-    "post_mortem": "INTEGER DEFAULT 0",
-}
-
-# Só em damages. Fica fora de _NEW_EVENT_COLUMNS porque kills não tem dano.
-_NEW_DAMAGE_COLUMNS = {
-    # O valor que a fonte reportou, antes do corte por vida restante — ver
-    # clamp_damage_health. Guardado pra que o recálculo seja idempotente e
-    # pra não destruir o dado bruto.
-    "dmg_health_raw": "INTEGER",
-}
-
-
-_NEW_ROUND_COLUMNS = {
-    # Lado do humano NESTE round, vindo do round_start do plugin. É o que
-    # permite converter winner_side em vitória/derrota do humano.
-    "human_side": "TEXT",
-    # 0 = round que não conta pro placar (round fantasma da janela de
-    # rebalanceamento de bots, round abortado por restart).
-    "counted": "INTEGER DEFAULT 1",
-    # Fim do freeze time. É a âncora certa pra ler o equipamento do round:
-    # antes disso a compra ainda está acontecendo, depois já entra arma
-    # trocada/recolhida do chão. Só a ingestão de .dem preenche (o plugin não
-    # manda esse tick) — NULL nas partidas de origem 'events'.
-    "freeze_end_tick": "INTEGER",
-}
-
-_NEW_POSITION_COLUMNS = {
-    # Vindas de PLAYER_PROPS. NULL nas partidas ingeridas antes de
-    # 21/09/2026, quando o parse era feito sem player_props — não dá pra
-    # reconstruir sem reprocessar a demo.
-    "flash_duration": "REAL",
-    "equip_value": "INTEGER",
-    "armor": "INTEGER",
-    "has_helmet": "INTEGER",
-    "has_defuser": "INTEGER",
-    # Vindas da fonte 'events' (plugin v0.3.0), que grava os 10 jogadores e
-    # não só o humano. NULL nas linhas antigas = humano.
-    "player_name": "TEXT",
-    "is_human": "INTEGER",
-}
-
-
-def _migrate_columns(conn, table, new_columns, executar=None):
-    """Adiciona colunas novas em bancos já existentes — CREATE TABLE IF NOT
-    EXISTS não altera uma tabela que já existe, então isso cobre esse caso.
-    Dentro de uma migração, o ALTER passa pelo `executar` da migração."""
-    executar = executar or conn.execute
-    existing = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
-    for col, decl in new_columns.items():
-        if col not in existing:
-            executar(f"ALTER TABLE {table} ADD COLUMN {col} {decl}")
-
-
-def _migrate_matches_columns(conn):
-    _migrate_columns(conn, "matches", _NEW_MATCH_COLUMNS)
 
 
 # ------------------------------------------------------------ migrações (S2.2)

@@ -20,6 +20,9 @@ docker/plugins-src/*/bin/
 docker/plugins-src/*/obj/
 .venv/
 *.db
+# Trava e backup pela metade da migração do banco (db.ensure_schema, S2.2).
+*-migracao.lock
+*.parcial
 /report.html
 /index.html
 .env

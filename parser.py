@@ -40,13 +40,13 @@ from config import DB_PATH
 from db import (  # noqa: F401  (reexport: o schema mudou para o db.py no S2.1)
     INDEXES,
     SCHEMA,
-    _NEW_DAMAGE_COLUMNS,
-    _NEW_EVENT_COLUMNS,
-    _NEW_MATCH_COLUMNS,
-    _NEW_POSITION_COLUMNS,
-    _NEW_ROUND_COLUMNS,
-    _migrate_columns,
-    _migrate_matches_columns,
+    # S2.3: os _NEW_*_COLUMNS, o _migrate_columns e o _migrate_matches_columns
+    # saíram daqui e do db.py. Os ALTER TABLE ADD COLUMN de bancos antigos
+    # viraram a migração migrations/m0002_colunas_novas.py: o schema só evolui
+    # por migração. Ninguém os importava pelo parser; quem precisa saber das
+    # colunas lê o PRAGMA table_info do banco. O comentário tem o tamanho do
+    # bloco que saiu para não deslocar as linhas do parser.py que docs/ cita
+    # (tools/checar_fontes.py confere essas referências).
     init_db,
 )
 from identity import PlayerIdentity, resolve_identity
