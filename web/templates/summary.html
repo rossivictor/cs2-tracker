@@ -20,14 +20,13 @@
     </dd>
   </dl>
   <p class="hint">
-    A tela de partida (iniciar servidor, log ao vivo, confirmar ".ready") ainda não
-    existe aqui — é o próximo passo do roteiro (docs/SPEC.md, item 6). Por enquanto,
-    pra jogar de verdade use <code>wizard_tui.py</code> ou <code>start_match.py</code>.
+    Iniciar sobe o servidor e abre a tela de partida (log ao vivo, ".ready").
+    O processo da web passa a segurar a partida: não o feche até o fim.
   </p>
   <div class="actions">
     <form method="post" action="/back"><button type="submit">Voltar</button></form>
     <form method="post" action="/reset"><button type="submit">Recomeçar</button></form>
-    <button type="button" class="primary" disabled title="Ainda não implementado (item 6)">Iniciar partida</button>
+    <form method="post" action="/partida/iniciar"><button type="submit" class="primary">Iniciar partida</button></form>
   </div>
 </div>
 {% endblock %}

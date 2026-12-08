@@ -1,0 +1,22 @@
+{% extends "wizard_modal.html" %}
+{% block title %}CS2 Tracker — Partida{% endblock %}
+{% block wizard_content %}
+<div class="box">
+  <h1>Partida</h1>
+  <p class="hint">{{ hint }}</p>
+  <p class="hint">
+    O servidor web segura esta partida: <strong>não feche nem reinicie o uvicorn</strong>
+    (e rode-o sem <code>--reload</code>) até o fim. Recarregar esta aba é seguro, o log volta inteiro.
+  </p>
+  {% include "_partida_fragment.html" %}
+</div>
+<style>
+  #partida-log.log{max-height:320px;white-space:pre-wrap;word-break:break-word}
+</style>
+<script>
+  // Mantém o log colado no fim a cada atualização do polling.
+  function colarNoFim(){var el=document.getElementById("partida-log");if(el){el.scrollTop=el.scrollHeight;}}
+  document.body.addEventListener("htmx:afterSwap",colarNoFim);
+  colarNoFim();
+</script>
+{% endblock %}
